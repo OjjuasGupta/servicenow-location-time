@@ -1,5 +1,6 @@
 (() => {
   let picked = null;
+  let autoAttempted = false;
   let observer, timer;
   const panels = '[role="dialog"],[role="tooltip"],.popover,.popup,.glide_overlay,#reference_popup,#popup,.reference-popup';
   const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
@@ -32,7 +33,8 @@
         !/\blocation\b/i.test(description+' '+(group?.querySelector('label')?.textContent || ''))) return;
     const display = group?.querySelector('input[id^="sys_display."],input:not([type=hidden])') ||
       document.getElementById(button.id.replace(/^viewr\./,'sys_display.'));
-    picked = {name:read(display), url:location.href};
+    autoAttempted = false;
+    picked = {click:crypto.randomUUID(), name:read(display), url:location.href};
     chrome.runtime.sendMessage({type:'picked'});
     observer?.disconnect();
     clearTimeout(timer);
@@ -66,7 +68,12 @@
     return 'Inserted in Work notes.';
   }
   chrome.runtime.onMessage.addListener((m,s,reply) => {
-    if (m.type === 'insertNote' && picked?.url === location.href) reply(insertNote(m.text));
+    if (m.type === 'autoNote' || m.type === 'insertNote') {
+      if (!picked || picked.url !== location.href || m.click !== picked.click) return reply(null);
+      if (m.type === 'autoNote' && autoAttempted) return reply(null);
+      autoAttempted = true;
+      return reply(insertNote(m.text));
+    }
     if (m.type === 'read') reply(picked?.url === location.href ? picked : null);
   });
 })();

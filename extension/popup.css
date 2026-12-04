@@ -30,3 +30,5 @@ button:active { background: #103c33; }
 #feedback:not(:empty) { display: block; margin-top: 8px; font-weight: 600; }
 
 #copy { margin-top: 6px; background: transparent; color: #174c42; }
+
+details { margin: 6px 0 10px; } summary { cursor: pointer; } input[type=time] { padding: 6px; font: inherit; }

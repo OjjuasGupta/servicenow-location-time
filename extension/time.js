@@ -261,20 +261,25 @@ function parts(date,zone) {
   const f = new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   return Object.fromEntries(f.formatToParts(date).map(p=>[p.type,p.value]));
 }
-function schedule(now,zone) {
-  const local = parts(now,zone);
-  const target = Date.UTC(+local.year,+local.month-1,+local.day,9);
-  let instant = target;
-  for (let i=0;i<4;i++) {
-    const p = parts(instant,zone);
-    const delta = target-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
-    if (!delta) break;
-    instant += delta;
-  }
+function wallMillis(p) {
+  return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
+}
+function clockText(p) {
+  const h = Number(p.hour);
+  return (h % 12 || 12) + (p.minute === '00' ? '' : ':' + p.minute) + (h < 12 ? 'AM' : 'PM');
+}
+function schedule(now,zone,time='09:00',fromIndia=false) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return {error:'Enter a valid time.'};
+  const source = fromIndia ? india : zone;
+  const local = parts(now,source);
+  const [hour,minute] = time.split(':');
+  const target = wallMillis({...local,hour,minute});
+  // Test the offsets on both sides of a possible clock change and round-trip each candidate.
+  const day = 86400000;
+  const offsets = new Set([target-day,target,target+day].map(t => wallMillis(parts(t,source))-t));
+  const candidates = [...offsets].map(offset => target-offset).filter(t => wallMillis(parts(t,source)) === target);
+  if (candidates.length !== 1) return {error:candidates.length ? 'This time occurs twice. Enter the corresponding IST time.' : 'This local time is skipped by a clock change. Choose another time.'};
+  const [instant] = candidates;
   const abbreviation = new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'short'}).formatToParts(instant).find(p=>p.type==='timeZoneName').value;
-  const indian = parts(instant,india);
-  const h = Number(indian.hour);
-  const minutes = indian.minute === '00' ? '' : ':' + indian.minute;
-  const istTime = (h % 12 || 12) + minutes + (h < 12 ? 'AM' : 'PM');
-  return {instant, text: `[9AM ${zone === india ? 'IST' : abbreviation.toUpperCase()}/ ${istTime} IST]`};
+  return {instant,text:`[${clockText(parts(instant,zone))} ${zone === india ? 'IST' : abbreviation.toUpperCase()}/ ${clockText(parts(instant,india))} IST]`};
 }

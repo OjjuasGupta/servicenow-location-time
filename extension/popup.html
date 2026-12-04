@@ -20,7 +20,8 @@
           <div><h2>India time</h2><strong id="indian"></strong><small id="indiaDay"></small></div>
         </section>
         <section class="conversion" aria-label="9 AM conversion">
-          <h2>9 AM conversion</h2><strong id="pair"></strong><small id="date"></small>
+          <h2>Time conversion</h2><details id="custom"><summary>Custom time</summary>
+          <div class="zone-row"><input id="time" type="time" value="09:00" aria-label="Custom time"><select id="direction" aria-label="Conversion direction"><option value="local">State → IST</option><option value="india">IST → State</option></select></div></details><strong id="pair"></strong><small id="date"></small>
           <button id="insert">Insert into Work notes</button>
           <button id="copy"><span class="copy-icon" aria-hidden="true"></span>Copy time pair</button>
         </section>

@@ -71,10 +71,37 @@ def run(city, state, zone, pairs):
 
         expected = popup.evaluate("w => w.document.querySelector('#pair').innerText")
         assert expected in pairs, expected
+        notes = frame.locator('[id="incident.work_notes"]')
+        expect(notes).to_have_value("Existing draft\n" + expected)
         for _ in range(2):
             popup.evaluate("w => w.document.querySelector('#insert').click()")
             expect(frame.locator('[id="incident.work_notes"]')).to_have_value("Existing draft\n" + expected)
         assert frame.locator('[id="incident.comments"]').input_value() == "Public draft"
+        if state == "OHIO":
+            for reverse, custom, output in [
+                (False, "23:45", "[11:45PM EST/ 10:15AM IST]"),
+                (True, "00:15", "[1:45PM EST/ 12:15AM IST]"),
+            ]:
+                converted = popup.evaluate("""(w,[time,reverse]) =>
+                    w.schedule(new Date('2026-12-04T15:00Z'),'America/New_York',time,reverse)
+                """, [custom, reverse])
+                assert converted["text"] == output
+            for day, clock in [("03-08", "02:30"), ("11-01", "01:30")]:
+                assert popup.evaluate("""(w,[day,clock]) =>
+                    w.schedule(new Date("2026-"+day+"T12:00Z"),'America/New_York',clock).error
+                """, [day, clock])
+            popup.evaluate("""w => {
+                w.document.querySelector('#custom').open = true;
+                w.document.querySelector('#direction').value = 'india';
+                const time = w.document.querySelector('#time');
+                time.value = '00:15';
+                time.dispatchEvent(new w.Event('input'));
+            }""")
+            default_pair = expected
+            expected = popup.evaluate("w => w.document.querySelector('#pair').textContent")
+            assert expected in ("[1:45PM EST/ 12:15AM IST]", "[2:45PM EDT/ 12:15AM IST]")
+            popup.evaluate("w => w.document.querySelector('#insert').click()")
+            expect(notes).to_have_value("Existing draft\n" + default_pair + "\n" + expected)
         popup.evaluate("w => w.document.querySelector('#copy').click()")
         inspector.wait_for_function("""() => chrome.extension.getViews({type:'popup'})[0]
             ?.document.querySelector('#feedback')?.textContent === 'Copied'""", timeout=5000)
@@ -87,6 +114,6 @@ def run(city, state, zone, pairs):
 
 
 if __name__ == "__main__":
-    run("POTOMAC", "MARYLAND", "America/New_York", {"[9AM EST/ 7:30PM IST]", "[9AM EDT/ 6:30PM IST]"})
+    run("COLUMBUS", "OHIO", "America/New_York", {"[9AM EST/ 7:30PM IST]", "[9AM EDT/ 6:30PM IST]"})
     run("DALLAS", "TX", "America/Chicago", {"[9AM CST/ 8:30PM IST]", "[9AM CDT/ 7:30PM IST]"})
     run("EL PASO", "Texas", "America/Denver", {"[9AM MST/ 9:30PM IST]", "[9AM MDT/ 8:30PM IST]"})
