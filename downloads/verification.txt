@@ -1,0 +1,11 @@
+PASS COLUMBUS, OHIO: America/New_York, auto-inserted [9AM EST/ 7:30PM IST], clipboard verified
+PASS DALLAS, TX: America/Chicago, auto-inserted [9AM CST/ 8:30PM IST], clipboard verified
+PASS EL PASO, Texas: America/Denver, auto-inserted [9AM MST/ 9:30PM IST], clipboard verified
+PASS MIAMI, FL: America/New_York, auto-inserted [9AM EST/ 7:30PM IST], clipboard verified
+PASS PENSACOLA, Florida: America/Chicago, auto-inserted [9AM CST/ 8:30PM IST], clipboard verified
+PASS UNKNOWN, Texas: unresolved, existing draft preserved
+PASS CONFLICT, Texas: unresolved, existing draft preserved
+PASS CONFLICT, Ohio: unresolved, existing draft preserved
+PASS INVALID, Ohio: unresolved, existing draft preserved
+PASS 864 exact UTC instants compared with Python zoneinfo: 12 zones x 12 months x 2 directions x 3 wall times (2026).
+fe25edbc48b7f56de8e09a50cf4a13d881aa8eb51a76aa636a71f3386f3fdeb3  output/ServiceNow-Location-Time.zip
