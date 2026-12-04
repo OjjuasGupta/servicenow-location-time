@@ -6,6 +6,7 @@ function stamp(t,z,opts) {
 function render() {
   const z = selector.value;
   el('result').hidden = !z;
+  el('zoneHint').hidden = Boolean(z);
   if (!z) return;
   const now = new Date();
   const clock = {hour:'numeric',minute:'2-digit'};

@@ -255,13 +255,16 @@ function resolve(p) {
   if (matches.length !== 1) return '';
   const [c, , candidates] = matches[0];
   if (c === 'US' && usStateZones.has(state)) return usStateZones.get(state);
+  const previewZone = candidates.find(zone => zone === p.zone?.trim());
   if (p.latitude?.trim() && p.longitude?.trim()) {
     const lat = Number(p.latitude), lon = Number(p.longitude);
     if (Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180) {
       const zone = tzlookup(lat, lon);
-      if (candidates.includes(zone)) return zone;
+      if (candidates.includes(zone)) return previewZone && previewZone !== zone ? '' : zone;
+      return '';
     }
   }
+  if (previewZone) return previewZone;
   if (c === 'US') return '';
   return singleZoneCountries[c] || (candidates.length === 1 ? candidates[0] : '');
 }

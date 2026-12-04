@@ -12,9 +12,11 @@
     for (const label of root.querySelectorAll('label,dt,th,td,.label-text')) {
       const field = keys[key(read(label))];
       if (!field) continue;
-      const group = label.closest('.form-group,tr');
+      const group = label.closest('.form-group');
+      const cell = label.closest('td,th')?.nextElementSibling;
+      const controls = 'input:not([type=hidden]),select,textarea,.form-control-static';
       const value = label.control || (label.htmlFor && root.querySelector('#'+CSS.escape(label.htmlFor))) ||
-        group?.querySelector('input:not([type=hidden]),select,textarea,.form-control-static') || label.nextElementSibling;
+        cell?.querySelector(controls) || cell || group?.querySelector(controls) || label.nextElementSibling;
       if (read(value)) result[field] = read(value);
     }
     for (const el of root.querySelectorAll('input:not([type=hidden]),select,textarea')) {

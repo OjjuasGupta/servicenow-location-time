@@ -18,7 +18,7 @@ document.querySelector("button").onclick = () => setTimeout(() => {
   document.body.insertAdjacentHTML("beforeend",
     '<div role="dialog"><table><tr><th>City</th><td>POTOMAC</td></tr>' +
     '<tr><th>State / Province</th><td>MARYLAND</td></tr>' +
-    '<tr><th>Latitude</th><td>LATITUDE_VALUE</td><th>Longitude</th><td>LONGITUDE_VALUE</td></tr>' +
+    '<tr><th>Latitude</th><td><input readonly value="LATITUDE_VALUE"></td><th>Longitude</th><td><input readonly value="LONGITUDE_VALUE"></td></tr>' +
     '<tr><th>Country</th><td>US</td></tr></table></div>' );
 }, 100);
 </script>
@@ -52,6 +52,15 @@ def run(city, state, zone, pairs, lat="", lon=""):
         inspector.wait_for_function("""zone => chrome.extension.getViews({type:'popup'})[0]
             ?.document.querySelector('#controls')?.hidden === false && chrome.extension.getViews({type:'popup'})[0].document.querySelector('#zone').value === zone""", arg=zone, timeout=6000)
         popup = inspector.evaluate_handle("chrome.extension.getViews({type:'popup'})[0]")
+        inspector.wait_for_function("""state => chrome.extension.getViews({type:'popup'})[0]
+            .document.querySelector('#place').textContent.includes(state)""", arg=f"{state}, US")
+        if not zone:
+            assert popup.evaluate("w => w.document.querySelector('#result').hidden")
+            assert frame.locator('[id="incident.work_notes"]').input_value() == "Existing draft"
+            assert not errors, errors
+            context.close()
+            print("PASS: unresolved state leaves the draft intact")
+            return
         assert popup.evaluate("(w, place) => w.document.querySelector('#place').textContent.includes(place)", f"{state}, US")
         for field in ['local','indian']:
             assert popup.evaluate("(w,id) => w.document.getElementById(id).innerText", field)
@@ -111,3 +120,7 @@ if __name__ == "__main__":
     run("COLUMBUS", "OHIO", "America/New_York", {"[9AM EST/ 7:30PM IST]", "[9AM EDT/ 6:30PM IST]"})
     run("DALLAS", "TX", "America/Chicago", {"[9AM CST/ 8:30PM IST]", "[9AM CDT/ 7:30PM IST]"}, "32.78", "-96.80")
     run("EL PASO", "Texas", "America/Denver", {"[9AM MST/ 9:30PM IST]", "[9AM MDT/ 8:30PM IST]"}, "31.938385", "-106.408243")
+    run("MIAMI", "FL", "America/New_York", {"[9AM EST/ 7:30PM IST]", "[9AM EDT/ 6:30PM IST]"}, "25.76", "-80.19")
+    run("PENSACOLA", "Florida", "America/Chicago", {"[9AM CST/ 8:30PM IST]", "[9AM CDT/ 7:30PM IST]"}, "30.42", "-87.22")
+    run("UNKNOWN", "Texas", "", set())
+    run("CONFLICT", "Texas", "", set(), "40.71", "-74.00")
