@@ -24,20 +24,26 @@ async function init() {
   if (!id) return;
   const p = await chrome.tabs.sendMessage(tab.id,{type:'read'},{documentId:id}).catch(()=>null);
   if (!p) return;
-  await loadPlaces();
+  await loadRegions();
   let auto = resolve(p);
-  el('place').textContent = [...new Set([p.name,p.city,p.state,p.country].filter(Boolean))].join(', ') || 'Location preview';
+  el('place').textContent = [...new Set([p.name,p.state,p.country].filter(Boolean))].join(', ') || 'Location preview';
   selector.add(new Option('Choose a time zone',''));
   for (const z of [...new Set([auto,'UTC',india,...zones].filter(Boolean))].sort()) selector.add(new Option(z.replaceAll('_',' '),z));
   selector.value = auto;
   el('controls').hidden = false;
+  el('insert').onclick = async () => {
+    render();
+    const message = {type:'insertNote', text:el('pair').textContent};
+    const result = await chrome.tabs.sendMessage(tab.id,message,{documentId:id}).catch(() => null);
+    el('feedback').textContent = result || 'Reopen Location on the current ticket.';
+  };
   let manual = false;
   selector.onchange = () => {manual = true;el('feedback').textContent='';render()};
   // A reference preview can finish loading after the toolbar popup opens.
   const refresh = setInterval(async () => {
     const updated = await chrome.tabs.sendMessage(tab.id,{type:'read'},{documentId:id}).catch(()=>null);
     if (!updated) return;
-    el('place').textContent = [...new Set([updated.name,updated.city,updated.state,updated.country].filter(Boolean))].join(', ') || 'Location preview';
+    el('place').textContent = [...new Set([updated.name,updated.state,updated.country].filter(Boolean))].join(', ') || 'Location preview';
     const resolved = resolve(updated);
     if (!manual && resolved !== auto) {
       auto = resolved;

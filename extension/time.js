@@ -231,12 +231,12 @@ for (const [zone, names] of Object.entries({
 })) {
   for (const name of names.split("|")) usStateZones.set(name, zone);
 }
-let places;
+let regions;
 const countryCodes = new Map();
-async function loadPlaces() {
-  const response = await fetch(chrome.runtime.getURL('places.json'));
-  places = await response.json();
-  for (const code of new Set(places.regions.map(region => region[0]))) {
+async function loadRegions() {
+  const response = await fetch(chrome.runtime.getURL('regions.json'));
+  regions = await response.json();
+  for (const [code] of regions) {
     countryCodes.set(norm(countryNames.of(code)), code);
     countryCodes.set(norm(code), code);
   }
@@ -245,30 +245,17 @@ async function loadPlaces() {
   countryCodes.set('uk', 'GB');
 }
 function resolve(p) {
-  if (p.zone) {
-    for (const id of p.zone.match(/[A-Za-z_+-]+(?:\/[A-Za-z_0-9+-]+)+|\bUTC\b/g) || []) {
-      try {new Intl.DateTimeFormat('en',{timeZone:id}); return id} catch {}
-    }
-  }
-  const city = norm(p.city);
   const state = norm(p.state);
+  if (!state) return '';
   const country = norm(p.country);
   const code = countryCodes.get(country);
-  const candidates = Object.hasOwn(places.cities, city) ? places.cities[city] : [];
-  const matches = new Set();
-  for (const [regionIndex, zoneIndex] of candidates) {
-    const [regionCountry, ...names] = places.regions[regionIndex];
-    if (country && regionCountry !== code) continue;
-    if (state && !names.includes(state)) continue;
-    matches.add(places.zones[zoneIndex]);
-  }
-  if (matches.size === 1) return [...matches][0];
-  if (matches.size > 1) return '';
-  if ((code === 'US' || (!country && state.length > 2)) && usStateZones.has(state)) {
-    return usStateZones.get(state);
-  }
-  if (code && singleZoneCountries[code]) return singleZoneCountries[code];
-  return '';
+  if (code === 'US') return usStateZones.get(state) || '';
+  const matches = regions.filter(([c, names]) =>
+    (!country || c === code) && names.includes(state));
+  if (matches.length !== 1) return '';
+  const [c, , candidates] = matches[0];
+  if (c === 'US') return usStateZones.get(state) || '';
+  return singleZoneCountries[c] || (candidates.length === 1 ? candidates[0] : '');
 }
 function parts(date,zone) {
   const f = new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -287,5 +274,7 @@ function schedule(now,zone) {
   const abbreviation = new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'short'}).formatToParts(instant).find(p=>p.type==='timeZoneName').value;
   const indian = parts(instant,india);
   const h = Number(indian.hour);
-  return {instant,text:'9 am '+(zone===india?'ist':abbreviation.toLowerCase())+'/  '+(h%12||12)+(indian.minute==='00'?'':':'+indian.minute)+(h<12?'am':'pm')+' ist'};
+  const minutes = indian.minute === '00' ? '' : ':' + indian.minute;
+  const istTime = (h % 12 || 12) + minutes + (h < 12 ? 'AM' : 'PM');
+  return {instant, text: `[9AM ${zone === india ? 'IST' : abbreviation.toUpperCase()}/ ${istTime} IST]`};
 }

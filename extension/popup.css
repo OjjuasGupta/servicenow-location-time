@@ -28,3 +28,5 @@ button:active { background: #103c33; }
 .copy-icon { position: relative; width: 11px; height: 13px; border: 1.5px solid currentColor; border-radius: 2px; }
 .copy-icon::before { content: ''; position: absolute; width: 7px; height: 9px; left: -5px; top: -5px; border: solid currentColor; border-width: 1.5px 0 0 1.5px; }
 #feedback:not(:empty) { display: block; margin-top: 8px; font-weight: 600; }
+
+#copy { margin-top: 6px; background: transparent; color: #174c42; }

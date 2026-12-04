@@ -5,7 +5,7 @@
   const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
   const read = el => (el?.value || el?.textContent || '').trim();
   const key = s => s.toLowerCase().replace(/[:*]/g, '').replace(/\s*\/\s*/g, ' / ').replace(/\s+/g, ' ').trim();
-  const keys = {'time zone':'zone',timezone:'zone',time_zone:'zone',city:'city',state:'state','state / province':'state',province:'state',country:'country',name:'name',location:'name'};
+  const keys = {'time zone':'zone',timezone:'zone',time_zone:'zone',state:'state','state / province':'state',province:'state',country:'country',name:'name',location:'name'};
   function fields(root) {
     const result = {};
     for (const label of root.querySelectorAll('label,dt,th,td,.label-text')) {
@@ -47,7 +47,26 @@
     observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
     timer = setTimeout(() => {scan();observer.disconnect()},15000);
   },true);
+  function insertNote(text) {
+    const editors = [...document.querySelectorAll('textarea')].filter(field => {
+      if (!visible(field) || field.disabled || field.readOnly) return false;
+      const labels = [field.getAttribute('aria-label'), field.placeholder,
+        ...Array.from(field.labels || [], label => label.textContent)];
+      const ids = [field.name, field.id].filter(Boolean);
+      if (ids.some(id => /(?:^|[._])comments$/i.test(id))) return false;
+      return ids.some(id => /(?:^|[._])work_notes$/i.test(id)) ||
+        labels.some(label => /^work notes(?:\s*\(internal\))?$/i.test((label || '').trim()));
+    });
+    if (editors.length !== 1) return 'Open the Work notes editor on this ticket and try again.';
+    const field = editors[0];
+    if (field.value.trimEnd().split('\n').pop() === text) return 'Already in Work notes.';
+    field.value += (field.value && !field.value.endsWith('\n') ? '\n' : '') + text;
+    field.dispatchEvent(new Event('input', {bubbles:true}));
+    field.dispatchEvent(new Event('change', {bubbles:true}));
+    return 'Inserted in Work notes.';
+  }
   chrome.runtime.onMessage.addListener((m,s,reply) => {
+    if (m.type === 'insertNote' && picked?.url === location.href) reply(insertNote(m.text));
     if (m.type === 'read') reply(picked?.url === location.href ? picked : null);
   });
 })();
