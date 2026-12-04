@@ -8,7 +8,10 @@ function render() {
   el('result').hidden = !z;
   if (!z) return;
   const now = new Date();
-  const clock = {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'};
+  const clock = {hour:'numeric',minute:'2-digit'};
+  const day = {weekday:'short',month:'short',day:'numeric'};
+  el('localDay').textContent = stamp(now,z,day);
+  el('indiaDay').textContent = stamp(now,india,day);
   el('local').textContent = stamp(now,z,clock);
   el('indian').textContent = stamp(now,india,clock);
   const pair = schedule(now,z);

@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body { width: 380px; margin: 0; background: #f7f6ef; color: #163a34; font: 14px/1.45 "Inter", system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid #d6dacf; }
+header img { border-radius: 9px; }
+.eyebrow, h2 { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.eyebrow { color: #52645b; }
+h1 { margin: 0; font: 600 19px/1.1 system-ui, sans-serif; letter-spacing: -.04em; }
+main { padding: 18px 22px 22px; }
+#place { margin: 0; font: 22px/1.25 Georgia, serif; overflow-wrap: anywhere; }
+.zone-row { display: flex; align-items: center; gap: 12px; margin: 12px 0 18px; }
+label, small { color: #53645a; font-size: 12px; }
+select { min-width: 0; flex: 1; padding: 7px; border: 1px solid #b9c5b9; border-radius: 6px; background: #fffef8; color: inherit; font: inherit; }
+.clocks { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; padding: 21px 16px; background: #133e39; color: #fffbeb; border-radius: 12px; }
+.clocks::before { content: ""; position: absolute; z-index: -1; inset: 0; background: repeating-radial-gradient(circle at 108% 150%,transparent 0 16px,#ffffff0a 17px 18px); }
+.clocks div + div { padding-left: 16px; border-left: 1px solid #55726a; }
+h2 { margin: 0 0 8px; }
+.clocks h2 { color: #c2e4d8; }
+.clocks strong { display: block; font: 28px/1.2 Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clocks small { color: #d9e5d9; }
+.conversion { margin-top: 14px; padding: 16px; border: 1px solid #d5d8ca; border-radius: 12px; background: #fffdf6; }
+.conversion h2 { color: #666849; }
+#pair { display: block; font: 600 19px/1.4 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+#date { display: block; margin: 3px 0 14px; }
+button { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; padding: 10px; font: 600 14px/1.4 system-ui; color: #fff; background: #174c42; border: 0; border-radius: 7px; cursor: pointer; }
+button:hover { background: #226250; }
+button:active { background: #103c33; }
+:focus-visible { outline: 3px solid #a9661a; outline-offset: 2px; }
+.copy-icon { position: relative; width: 11px; height: 13px; border: 1.5px solid currentColor; border-radius: 2px; }
+.copy-icon::before { content: ''; position: absolute; width: 7px; height: 9px; left: -5px; top: -5px; border: solid currentColor; border-width: 1.5px 0 0 1.5px; }
+#feedback:not(:empty) { display: block; margin-top: 8px; font-weight: 600; }
