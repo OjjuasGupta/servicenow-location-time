@@ -1,6 +1,8 @@
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message.type === 'picked' && sender.tab) {
-    chrome.storage.session.set({[sender.tab.id]: sender.documentId}).then(() => reply(true));
+    chrome.storage.session.set({[sender.tab.id]: sender.documentId})
+      .then(() => chrome.action.openPopup({windowId: sender.tab.windowId}))
+      .then(() => reply(true), () => reply(false));
     return true;
   }
 });

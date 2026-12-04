@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ServiceNow Location Time",
-  "version": "1.0.0",
-  "minimum_chrome_version": "106",
+  "version": "1.1.0",
+  "minimum_chrome_version": "127",
   "description": "See ticket location time and copy today's local 9 AM in Indian Standard Time.",
   "permissions": ["storage", "clipboardWrite"],
   "action": {"default_popup": "popup.html", "default_title": "Location time"},

@@ -23,6 +23,7 @@
     return result;
   }
   document.addEventListener('click', event => {
+    if (!event.isTrusted) return;
     const button = event.composedPath().find(el => el.matches?.('a,button,[role=button]'));
     if (!button) return;
     const description = [button.id,button.title,button.getAttribute('aria-label'),button.getAttribute('onclick')].join(' ');

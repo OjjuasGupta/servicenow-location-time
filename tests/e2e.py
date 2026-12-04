@@ -36,15 +36,14 @@ def run():
         ticket = context.pages[0]
         ticket.goto(ORIGIN + "/home")
         frame = ticket.frame_locator("iframe")
-        frame.get_by_role("button", name="i").click()
-        frame.get_by_text("Chicago").wait_for()
-
         worker = next(iter(context.service_workers), None) or context.wait_for_event("serviceworker")
         # Action popups are extension views, not ordinary Playwright pages.
         inspector = context.new_page()
         inspector.goto(worker.url.rsplit("/", 1)[0] + "/manifest.json")
         ticket.bring_to_front()
-        worker.evaluate("chrome.action.openPopup()")
+        frame.get_by_role("button", name="i").click()
+        frame.get_by_text("Chicago").wait_for()
+
         inspector.wait_for_function("""() => chrome.extension.getViews({type:'popup'})[0]
             ?.document.querySelector('#zone')?.value === 'America/Chicago'""", timeout=6000)
         popup = inspector.evaluate_handle("chrome.extension.getViews({type:'popup'})[0]")
