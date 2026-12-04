@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Location time</title>
+<style>
+*{box-sizing:border-box}body{width:348px;margin:0;padding:22px;background:#f5f8f5;color:#17382e;font:14px/1.5 system-ui}h1{font-size:23px;margin:0}p{margin:6px 0 14px}label,small{display:block}select,button{width:100%;padding:9px;border-radius:6px;font:inherit}select{border:1px solid #93a69b;background:white}section{background:white;border:1px solid #d8e3db;border-radius:9px;padding:12px;margin:14px 0}strong{display:block;font-size:18px}button{background:#175740;color:white;border:0;cursor:pointer}#pair{white-space:pre-wrap}#feedback{min-height:1.5em}
+</style>
+<h1>Location time</h1><p id="place">Click the ⓘ beside Location on a ServiceNow ticket, then open this extension.</p>
+<div id="controls" hidden><label for="zone">Location time zone</label><select id="zone"></select>
+<div id="result" hidden><section><small>Local time now</small><strong id="local"></strong><small>India time now</small><strong id="indian"></strong></section>
+<small id="date"></small><strong id="pair"></strong><button id="copy">Copy time pair</button><span id="feedback" role="status"></span></div></div>
+<script src="time.js"></script><script src="popup.js"></script></html>

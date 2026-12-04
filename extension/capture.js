@@ -1,0 +1,52 @@
+(() => {
+  let picked = null;
+  let observer, timer;
+  const panels = '[role="dialog"],[role="tooltip"],.popover,.popup,.glide_overlay,#reference_popup,#popup,.reference-popup';
+  const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+  const read = el => (el?.value || el?.textContent || '').trim();
+  const key = s => s.toLowerCase().trim().replace(/[:*]/g, '').trim();
+  const keys = {'time zone':'zone',timezone:'zone',time_zone:'zone',city:'city',state:'state','state / province':'state',province:'state',country:'country',name:'name',location:'name'};
+  function fields(root) {
+    const result = {};
+    for (const label of root.querySelectorAll('label,dt,th,td,.label-text')) {
+      const field = keys[key(read(label))];
+      if (!field) continue;
+      const group = label.closest('.form-group,tr');
+      const value = label.control || (label.htmlFor && root.querySelector('#'+CSS.escape(label.htmlFor))) ||
+        group?.querySelector('input:not([type=hidden]),select,textarea,.form-control-static') || label.nextElementSibling;
+      if (read(value)) result[field] = read(value);
+    }
+    for (const el of root.querySelectorAll('input:not([type=hidden]),select,textarea')) {
+      const field = keys[key((el.name || el.id).split('.').pop())];
+      if (field && read(el)) result[field] = el.selectedOptions?.[0]?.textContent.trim() || read(el);
+    }
+    return result;
+  }
+  document.addEventListener('click', event => {
+    const button = event.composedPath().find(el => el.matches?.('a,button,[role=button]'));
+    if (!button) return;
+    const description = [button.id,button.title,button.getAttribute('aria-label'),button.getAttribute('onclick')].join(' ');
+    const group = button.closest('.form-group,[id^="element."]');
+    if (!/viewr[._]|reference|preview|show.*record/i.test(description) ||
+        !/\blocation\b/i.test(description+' '+(group?.querySelector('label')?.textContent || ''))) return;
+    const display = group?.querySelector('input[id^="sys_display."],input:not([type=hidden])') ||
+      document.getElementById(button.id.replace(/^viewr\./,'sys_display.'));
+    picked = {name:read(display), url:location.href};
+    chrome.runtime.sendMessage({type:'picked'});
+    observer?.disconnect();
+    clearTimeout(timer);
+    const before = new Map([...document.querySelectorAll(panels)].filter(visible).map(el => [el,el.innerHTML]));
+    function scan() {
+      for (const panel of document.querySelectorAll(panels)) {
+        if (!visible(panel) || before.get(panel) === panel.innerHTML) continue;
+        Object.assign(picked,fields(panel));
+      }
+    }
+    observer = new MutationObserver(scan);
+    observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
+    timer = setTimeout(() => {scan();observer.disconnect()},15000);
+  },true);
+  chrome.runtime.onMessage.addListener((m,s,reply) => {
+    if (m.type === 'read') reply(picked?.url === location.href ? picked : null);
+  });
+})();
