@@ -59,7 +59,7 @@ def run(city, state, zone, pairs, lat="", lon=""):
             assert frame.locator('[id="incident.work_notes"]').input_value() == "Existing draft"
             assert not errors, errors
             context.close()
-            print("PASS: unresolved state leaves the draft intact")
+            print(f"PASS {city}, {state}: unresolved, existing draft preserved")
             return
         assert popup.evaluate("(w, place) => w.document.querySelector('#place').textContent.includes(place)", f"{state}, US")
         for field in ['local','indian']:
@@ -112,8 +112,9 @@ def run(city, state, zone, pairs, lat="", lon=""):
         ticket.bring_to_front()
         assert ticket.evaluate("navigator.clipboard.readText()") == expected
         assert not errors, errors
+        notes_snapshot = notes.input_value()
         context.close()
-        print("PASS: installed extension, iframe, preview, toolbar popup, clocks, DST and clipboard")
+        print(f"PASS {city}, {state}: {zone}, auto-inserted {next(pair for pair in pairs if pair in notes_snapshot)}, clipboard verified")
 
 
 if __name__ == "__main__":
@@ -124,3 +125,5 @@ if __name__ == "__main__":
     run("PENSACOLA", "Florida", "America/Chicago", {"[9AM CST/ 8:30PM IST]", "[9AM CDT/ 7:30PM IST]"}, "30.42", "-87.22")
     run("UNKNOWN", "Texas", "", set())
     run("CONFLICT", "Texas", "", set(), "40.71", "-74.00")
+    run("CONFLICT", "Ohio", "", set(), "31.938385", "-106.408243")
+    run("INVALID", "Ohio", "", set(), "999", "-82.99")

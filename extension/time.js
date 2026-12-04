@@ -249,12 +249,12 @@ function resolve(p) {
   if (!state) return '';
   const country = norm(p.country);
   const code = countryCodes.get(country);
-  if (code === 'US' && usStateZones.has(state)) return usStateZones.get(state);
   const matches = regions.filter(([c, names]) =>
     (!country || c === code) && names.includes(state));
   if (matches.length !== 1) return '';
   const [c, , candidates] = matches[0];
-  if (c === 'US' && usStateZones.has(state)) return usStateZones.get(state);
+  // An explicit IANA zone outside the region is a conflicting record.
+  if (p.zone?.includes('/') && !candidates.includes(p.zone.trim())) return '';
   const previewZone = candidates.find(zone => zone === p.zone?.trim());
   if (p.latitude?.trim() && p.longitude?.trim()) {
     const lat = Number(p.latitude), lon = Number(p.longitude);
@@ -263,9 +263,10 @@ function resolve(p) {
       if (candidates.includes(zone)) return previewZone && previewZone !== zone ? '' : zone;
       return '';
     }
+    return '';
   }
   if (previewZone) return previewZone;
-  if (c === 'US') return '';
+  if (c === 'US') return usStateZones.get(state) || '';
   return singleZoneCountries[c] || (candidates.length === 1 ? candidates[0] : '');
 }
 function parts(date,zone) {
