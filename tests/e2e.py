@@ -18,13 +18,14 @@ document.querySelector("button").onclick = () => setTimeout(() => {
   document.body.insertAdjacentHTML("beforeend",
     '<div role="dialog"><table><tr><th>City</th><td>POTOMAC</td></tr>' +
     '<tr><th>State / Province</th><td>MARYLAND</td></tr>' +
+    '<tr><th>Latitude</th><td>LATITUDE_VALUE</td><th>Longitude</th><td>LONGITUDE_VALUE</td></tr>' +
     '<tr><th>Country</th><td>US</td></tr></table></div>' );
 }, 100);
 </script>
 """
 
 
-def run(city, state, zone, pairs):
+def run(city, state, zone, pairs, lat="", lon=""):
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
         context = pw.chromium.launch_persistent_context(
             profile, channel="chromium", headless=True,
@@ -35,7 +36,7 @@ def run(city, state, zone, pairs):
         context.on("weberror", lambda error: errors.append(str(error.error)))
         context.route(ORIGIN + "/**", lambda route: route.fulfill(
             content_type="text/html",
-            body='<iframe src="/ticket"></iframe>' if route.request.url.endswith("/home") else TICKET.replace("POTOMAC", city).replace("MARYLAND", state),
+            body='<iframe src="/ticket"></iframe>' if route.request.url.endswith("/home") else TICKET.replace("POTOMAC", city).replace("MARYLAND", state).replace("LATITUDE_VALUE", lat).replace("LONGITUDE_VALUE", lon),
         ))
         ticket = context.pages[0]
         ticket.goto(ORIGIN + "/home")
@@ -49,16 +50,9 @@ def run(city, state, zone, pairs):
         frame.get_by_text(city).wait_for()
 
         inspector.wait_for_function("""zone => chrome.extension.getViews({type:'popup'})[0]
-            ?.document.querySelector('#controls')?.hidden === false && chrome.extension.getViews({type:'popup'})[0].document.querySelector('#zone').value === zone""", arg=("" if state in ("TX", "Texas") else zone), timeout=6000)
+            ?.document.querySelector('#controls')?.hidden === false && chrome.extension.getViews({type:'popup'})[0].document.querySelector('#zone').value === zone""", arg=zone, timeout=6000)
         popup = inspector.evaluate_handle("chrome.extension.getViews({type:'popup'})[0]")
         assert popup.evaluate("(w, place) => w.document.querySelector('#place').textContent.includes(place)", f"{state}, US")
-        if state in ("TX", "Texas"):
-            assert popup.evaluate("w => w.document.querySelector('#result').hidden")
-            popup.evaluate("""(w,zone) => {
-                const select = w.document.querySelector('#zone');
-                select.value = zone;
-                select.dispatchEvent(new w.Event('change'));
-            }""", zone)
         for field in ['local','indian']:
             assert popup.evaluate("(w,id) => w.document.getElementById(id).innerText", field)
         for day, suffix in [
@@ -115,5 +109,5 @@ def run(city, state, zone, pairs):
 
 if __name__ == "__main__":
     run("COLUMBUS", "OHIO", "America/New_York", {"[9AM EST/ 7:30PM IST]", "[9AM EDT/ 6:30PM IST]"})
-    run("DALLAS", "TX", "America/Chicago", {"[9AM CST/ 8:30PM IST]", "[9AM CDT/ 7:30PM IST]"})
-    run("EL PASO", "Texas", "America/Denver", {"[9AM MST/ 9:30PM IST]", "[9AM MDT/ 8:30PM IST]"})
+    run("DALLAS", "TX", "America/Chicago", {"[9AM CST/ 8:30PM IST]", "[9AM CDT/ 7:30PM IST]"}, "32.78", "-96.80")
+    run("EL PASO", "Texas", "America/Denver", {"[9AM MST/ 9:30PM IST]", "[9AM MDT/ 8:30PM IST]"}, "31.938385", "-106.408243")

@@ -249,12 +249,20 @@ function resolve(p) {
   if (!state) return '';
   const country = norm(p.country);
   const code = countryCodes.get(country);
-  if (code === 'US') return usStateZones.get(state) || '';
+  if (code === 'US' && usStateZones.has(state)) return usStateZones.get(state);
   const matches = regions.filter(([c, names]) =>
     (!country || c === code) && names.includes(state));
   if (matches.length !== 1) return '';
   const [c, , candidates] = matches[0];
-  if (c === 'US') return usStateZones.get(state) || '';
+  if (c === 'US' && usStateZones.has(state)) return usStateZones.get(state);
+  if (p.latitude?.trim() && p.longitude?.trim()) {
+    const lat = Number(p.latitude), lon = Number(p.longitude);
+    if (Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180) {
+      const zone = tzlookup(lat, lon);
+      if (candidates.includes(zone)) return zone;
+    }
+  }
+  if (c === 'US') return '';
   return singleZoneCountries[c] || (candidates.length === 1 ? candidates[0] : '');
 }
 function parts(date,zone) {
