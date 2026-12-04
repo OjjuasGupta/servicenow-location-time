@@ -220,6 +220,17 @@ const singleZoneCountries = {
   "ZW": "Africa/Harare"
 };
 const countryNames = new Intl.DisplayNames(["en"],{type:"region"});
+// States with one standard civil time zone. Split-zone states need finer location data.
+const usStateZones = new Map();
+for (const [zone, names] of Object.entries({
+  "America/New_York": "connecticut|ct|delaware|de|district of columbia|dc|georgia|ga|maine|me|maryland|md|massachusetts|ma|new hampshire|nh|new jersey|nj|new york|ny|north carolina|nc|ohio|oh|pennsylvania|pa|rhode island|ri|south carolina|sc|vermont|vt|virginia|va|west virginia|wv",
+  "America/Chicago": "alabama|al|arkansas|ar|illinois|il|iowa|ia|louisiana|la|minnesota|mn|mississippi|ms|missouri|mo|oklahoma|ok|wisconsin|wi",
+  "America/Denver": "colorado|co|montana|mt|new mexico|nm|utah|ut|wyoming|wy",
+  "America/Los_Angeles": "california|ca|washington|wa",
+  "Pacific/Honolulu": "hawaii|hi",
+})) {
+  for (const name of names.split("|")) usStateZones.set(name, zone);
+}
 function resolve(p) {
   if (p.zone) {
     for (const id of p.zone.match(/[A-Za-z_+-]+(?:\/[A-Za-z_0-9+-]+)+|\bUTC\b/g) || []) {
@@ -228,17 +239,19 @@ function resolve(p) {
   }
   const city = norm(p.city || p.name).split(',')[0].trim();
   const cities = {dallas:'America/Chicago',houston:'America/Chicago',austin:'America/Chicago',seattle:'America/Los_Angeles','san francisco':'America/Los_Angeles',bengaluru:india,mumbai:india};
-  const state = norm(p.state || p.name);
+  const state = norm(p.state || (!p.city ? p.name : ''));
   const country = norm(p.country);
   const code = Object.keys(singleZoneCountries).find(c => norm(c)===country || norm(countryNames.of(c))===country);
   if (code) return singleZoneCountries[code];
+  const us = ['us','usa','united states','united states of america'].includes(country);
+  // Two-letter codes require US context (for example, CA can also mean Canada).
+  if (us || (!country && state.length > 2)) {
+    const zone = usStateZones.get(state);
+    if (zone) return zone;
+  }
   const match = zones.filter(z => z.includes('/') && norm(z.split('/').pop()) === city);
   if (match.length === 1) return match[0];
   if (cities[city]) return cities[city];
-  if (!country || ['us','usa','united states','united states of america'].includes(country)) {
-    const states = {'california':'America/Los_Angeles','washington':'America/Los_Angeles','illinois':'America/Chicago','new york':'America/New_York','colorado':'America/Denver',massachusetts:'America/New_York'};
-    if (states[state]) return states[state];
-  }
   return '';
 }
 function parts(date,zone) {

@@ -4,7 +4,7 @@
   const panels = '[role="dialog"],[role="tooltip"],.popover,.popup,.glide_overlay,#reference_popup,#popup,.reference-popup';
   const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
   const read = el => (el?.value || el?.textContent || '').trim();
-  const key = s => s.toLowerCase().trim().replace(/[:*]/g, '').trim();
+  const key = s => s.toLowerCase().replace(/[:*]/g, '').replace(/\s*\/\s*/g, ' / ').replace(/\s+/g, ' ').trim();
   const keys = {'time zone':'zone',timezone:'zone',time_zone:'zone',city:'city',state:'state','state / province':'state',province:'state',country:'country',name:'name',location:'name'};
   function fields(root) {
     const result = {};

@@ -8,13 +8,15 @@ EXTENSION = Path(__file__).resolve().parents[1] / "extension"
 ORIGIN = "https://fixture.service-now.com"
 TICKET = """
 <div class="form-group">
-  <label>Location</label><input id="sys_display.incident.location" value="Office">
+  <label>Location</label><input id="sys_display.incident.location" value="Example store">
   <button id="viewr.incident.location">i</button>
 </div>
 <script>
 document.querySelector("button").onclick = () => setTimeout(() => {
   document.body.insertAdjacentHTML("beforeend",
-    '<div role="dialog"><dl><dt>City</dt><dd>Chicago</dd></dl></div>');
+    '<div role="dialog"><table><tr><th>City</th><td>POTOMAC</td></tr>' +
+    '<tr><th>State / Province</th><td>MARYLAND</td></tr>' +
+    '<tr><th>Country</th><td>US</td></tr></table></div>' );
 }, 100);
 </script>
 """
@@ -42,12 +44,12 @@ def run():
         inspector.goto(worker.url.rsplit("/", 1)[0] + "/manifest.json")
         ticket.bring_to_front()
         frame.get_by_role("button", name="i").click()
-        frame.get_by_text("Chicago").wait_for()
+        frame.get_by_text("POTOMAC").wait_for()
 
         inspector.wait_for_function("""() => chrome.extension.getViews({type:'popup'})[0]
-            ?.document.querySelector('#zone')?.value === 'America/Chicago'""", timeout=6000)
+            ?.document.querySelector('#zone')?.value === 'America/New_York'""", timeout=6000)
         popup = inspector.evaluate_handle("chrome.extension.getViews({type:'popup'})[0]")
-        assert popup.evaluate("w => w.document.querySelector('#place').textContent.includes('Chicago')")
+        assert popup.evaluate("w => w.document.querySelector('#place').textContent.includes('POTOMAC, MARYLAND, US')")
         for field in ['local','indian']:
             assert popup.evaluate("(w,id) => w.document.getElementById(id).innerText", field)
         for day, suffix in [
@@ -59,6 +61,7 @@ def run():
             assert actual == f"9 am {suffix} ist", (day, actual)
 
         expected = popup.evaluate("w => w.document.querySelector('#pair').innerText")
+        assert expected in ("9 am est/  7:30pm ist", "9 am edt/  6:30pm ist"), expected
         popup.evaluate("w => w.document.querySelector('#copy').click()")
         inspector.wait_for_function("""() => chrome.extension.getViews({type:'popup'})[0]
             ?.document.querySelector('#feedback')?.textContent === 'Copied'""", timeout=5000)
