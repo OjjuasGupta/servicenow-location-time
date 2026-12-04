@@ -22,7 +22,7 @@ document.querySelector("button").onclick = () => setTimeout(() => {
 """
 
 
-def run():
+def run(city, state, zone, pairs):
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
         context = pw.chromium.launch_persistent_context(
             profile, channel="chromium", headless=True,
@@ -33,7 +33,7 @@ def run():
         context.on("weberror", lambda error: errors.append(str(error.error)))
         context.route(ORIGIN + "/**", lambda route: route.fulfill(
             content_type="text/html",
-            body='<iframe src="/ticket"></iframe>' if route.request.url.endswith("/home") else TICKET,
+            body='<iframe src="/ticket"></iframe>' if route.request.url.endswith("/home") else TICKET.replace("POTOMAC", city).replace("MARYLAND", state),
         ))
         ticket = context.pages[0]
         ticket.goto(ORIGIN + "/home")
@@ -44,12 +44,12 @@ def run():
         inspector.goto(worker.url.rsplit("/", 1)[0] + "/manifest.json")
         ticket.bring_to_front()
         frame.get_by_role("button", name="i").click()
-        frame.get_by_text("POTOMAC").wait_for()
+        frame.get_by_text(city).wait_for()
 
-        inspector.wait_for_function("""() => chrome.extension.getViews({type:'popup'})[0]
-            ?.document.querySelector('#zone')?.value === 'America/New_York'""", timeout=6000)
+        inspector.wait_for_function("""zone => chrome.extension.getViews({type:'popup'})[0]
+            ?.document.querySelector('#zone')?.value === zone""", arg=zone, timeout=6000)
         popup = inspector.evaluate_handle("chrome.extension.getViews({type:'popup'})[0]")
-        assert popup.evaluate("w => w.document.querySelector('#place').textContent.includes('POTOMAC, MARYLAND, US')")
+        assert popup.evaluate("(w, place) => w.document.querySelector('#place').textContent.includes(place)", f"{city}, {state}, US")
         for field in ['local','indian']:
             assert popup.evaluate("(w,id) => w.document.getElementById(id).innerText", field)
         for day, suffix in [
@@ -61,7 +61,7 @@ def run():
             assert actual == f"9 am {suffix} ist", (day, actual)
 
         expected = popup.evaluate("w => w.document.querySelector('#pair').innerText")
-        assert expected in ("9 am est/  7:30pm ist", "9 am edt/  6:30pm ist"), expected
+        assert expected in pairs, expected
         popup.evaluate("w => w.document.querySelector('#copy').click()")
         inspector.wait_for_function("""() => chrome.extension.getViews({type:'popup'})[0]
             ?.document.querySelector('#feedback')?.textContent === 'Copied'""", timeout=5000)
@@ -74,4 +74,6 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    run("POTOMAC", "MARYLAND", "America/New_York", {"9 am est/  7:30pm ist", "9 am edt/  6:30pm ist"})
+    run("DALLAS", "TX", "America/Chicago", {"9 am cst/  8:30pm ist", "9 am cdt/  7:30pm ist"})
+    run("EL PASO", "Texas", "America/Denver", {"9 am mst/  9:30pm ist", "9 am mdt/  8:30pm ist"})

@@ -1,0 +1,3 @@
+places.json contains an adapted index of city names, administrative divisions and time zones from GeoNames cities500.txt and admin1CodesASCII.txt.
+Source: https://download.geonames.org/export/dump/
+Copyright GeoNames contributors, licensed under Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/

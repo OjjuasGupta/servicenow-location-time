@@ -24,6 +24,7 @@ async function init() {
   if (!id) return;
   const p = await chrome.tabs.sendMessage(tab.id,{type:'read'},{documentId:id}).catch(()=>null);
   if (!p) return;
+  await loadPlaces();
   let auto = resolve(p);
   el('place').textContent = [...new Set([p.name,p.city,p.state,p.country].filter(Boolean))].join(', ') || 'Location preview';
   selector.add(new Option('Choose a time zone',''));

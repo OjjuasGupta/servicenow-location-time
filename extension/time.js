@@ -231,27 +231,43 @@ for (const [zone, names] of Object.entries({
 })) {
   for (const name of names.split("|")) usStateZones.set(name, zone);
 }
+let places;
+const countryCodes = new Map();
+async function loadPlaces() {
+  const response = await fetch(chrome.runtime.getURL('places.json'));
+  places = await response.json();
+  for (const code of new Set(places.regions.map(region => region[0]))) {
+    countryCodes.set(norm(countryNames.of(code)), code);
+    countryCodes.set(norm(code), code);
+  }
+  countryCodes.set('usa', 'US');
+  countryCodes.set('united states of america', 'US');
+  countryCodes.set('uk', 'GB');
+}
 function resolve(p) {
   if (p.zone) {
     for (const id of p.zone.match(/[A-Za-z_+-]+(?:\/[A-Za-z_0-9+-]+)+|\bUTC\b/g) || []) {
       try {new Intl.DateTimeFormat('en',{timeZone:id}); return id} catch {}
     }
   }
-  const city = norm(p.city || p.name).split(',')[0].trim();
-  const cities = {dallas:'America/Chicago',houston:'America/Chicago',austin:'America/Chicago',seattle:'America/Los_Angeles','san francisco':'America/Los_Angeles',bengaluru:india,mumbai:india};
-  const state = norm(p.state || (!p.city ? p.name : ''));
+  const city = norm(p.city);
+  const state = norm(p.state);
   const country = norm(p.country);
-  const code = Object.keys(singleZoneCountries).find(c => norm(c)===country || norm(countryNames.of(c))===country);
-  if (code) return singleZoneCountries[code];
-  const us = ['us','usa','united states','united states of america'].includes(country);
-  // Two-letter codes require US context (for example, CA can also mean Canada).
-  if (us || (!country && state.length > 2)) {
-    const zone = usStateZones.get(state);
-    if (zone) return zone;
+  const code = countryCodes.get(country);
+  const candidates = Object.hasOwn(places.cities, city) ? places.cities[city] : [];
+  const matches = new Set();
+  for (const [regionIndex, zoneIndex] of candidates) {
+    const [regionCountry, ...names] = places.regions[regionIndex];
+    if (country && regionCountry !== code) continue;
+    if (state && !names.includes(state)) continue;
+    matches.add(places.zones[zoneIndex]);
   }
-  const match = zones.filter(z => z.includes('/') && norm(z.split('/').pop()) === city);
-  if (match.length === 1) return match[0];
-  if (cities[city]) return cities[city];
+  if (matches.size === 1) return [...matches][0];
+  if (matches.size > 1) return '';
+  if ((code === 'US' || (!country && state.length > 2)) && usStateZones.has(state)) {
+    return usStateZones.get(state);
+  }
+  if (code && singleZoneCountries[code]) return singleZoneCountries[code];
   return '';
 }
 function parts(date,zone) {
